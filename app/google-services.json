@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1003207984407",
+    "project_id": "btlandroidnangcao-7ec6a",
+    "storage_bucket": "btlandroidnangcao-7ec6a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1003207984407:android:e1d0ec7eec900005d2e352",
+        "android_client_info": {
+          "package_name": "com.example.btl_android_nang_cao"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDihEVSZVnSdxBgcVPQLkJPtfLFyEIDPls"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
