@@ -7,6 +7,7 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Patterns;
 import android.view.View;
+import android.widget.CheckBox;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -18,12 +19,14 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.btl_android_nang_cao.model.User;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.HashMap;
@@ -38,6 +41,8 @@ public class RegisterActivity extends AppCompatActivity {
     private TextInputLayout layoutConfirmPassword;
     private RadioGroup radioGroupUserType;
     private TextView txtUserTypeError;
+    private TextView txtTermsError;
+    private CheckBox checkTerms;
     private TextInputEditText edtFullName;
     private TextInputEditText edtPhone;
     private TextInputEditText edtEmail;
@@ -78,6 +83,8 @@ public class RegisterActivity extends AppCompatActivity {
         layoutConfirmPassword = findViewById(R.id.layoutConfirmPassword);
         radioGroupUserType = findViewById(R.id.radioGroupUserType);
         txtUserTypeError = findViewById(R.id.txtUserTypeError);
+        txtTermsError = findViewById(R.id.txtTermsError);
+        checkTerms = findViewById(R.id.checkTerms);
 
         edtFullName = findViewById(R.id.edtFullName);
         edtPhone = findViewById(R.id.edtPhone);
@@ -123,7 +130,9 @@ public class RegisterActivity extends AppCompatActivity {
         String email = getTextValue(edtEmail);
         String password = getTextValue(edtPassword);
         String confirmPassword = getTextValue(edtConfirmPassword);
-        boolean isAdmin = radioGroupUserType.getCheckedRadioButtonId() == R.id.radioLandlord;
+        String role = radioGroupUserType.getCheckedRadioButtonId() == R.id.radioLandlord
+                ? User.ROLE_LANDLORD
+                : User.ROLE_TENANT;
 
         if (!validateInputs(fullName, phone, email, password, confirmPassword)) {
             return;
@@ -155,7 +164,9 @@ public class RegisterActivity extends AppCompatActivity {
                     userData.put("email", email);
                     userData.put("fullName", fullName);
                     userData.put("phone", phone);
-                    userData.put("isAdmin", isAdmin);
+                    userData.put("role", role);
+                    userData.put("isBanned", false);
+                    userData.put("createdAt", FieldValue.serverTimestamp());
 
                     saveUserToFirestore(firebaseUser, uid, userData);
                 });
@@ -202,8 +213,14 @@ public class RegisterActivity extends AppCompatActivity {
         }
 
         if (radioGroupUserType.getCheckedRadioButtonId() == -1) {
-            txtUserTypeError.setText("Vui long chon nguoi cho thue hoac nguoi di thue.");
+            txtUserTypeError.setText("Vui lòng chọn người cho thuê hoặc người đi thuê.");
             txtUserTypeError.setVisibility(View.VISIBLE);
+            isValid = false;
+        }
+
+        if (!checkTerms.isChecked()) {
+            txtTermsError.setText("Vui lòng đồng ý điều khoản sử dụng.");
+            txtTermsError.setVisibility(View.VISIBLE);
             isValid = false;
         }
 
@@ -249,6 +266,7 @@ public class RegisterActivity extends AppCompatActivity {
         layoutPassword.setError(null);
         layoutConfirmPassword.setError(null);
         clearUserTypeError();
+        clearTermsError();
     }
 
     private void clearUserTypeError() {
@@ -256,9 +274,15 @@ public class RegisterActivity extends AppCompatActivity {
         txtUserTypeError.setVisibility(View.GONE);
     }
 
+    private void clearTermsError() {
+        txtTermsError.setText(null);
+        txtTermsError.setVisibility(View.GONE);
+    }
+
     private void setLoading(boolean isLoading) {
         progressRegister.setVisibility(isLoading ? View.VISIBLE : View.GONE);
         btnRegister.setEnabled(!isLoading);
+        checkTerms.setEnabled(!isLoading);
         for (int i = 0; i < radioGroupUserType.getChildCount(); i++) {
             radioGroupUserType.getChildAt(i).setEnabled(!isLoading);
         }

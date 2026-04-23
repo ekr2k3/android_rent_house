@@ -16,6 +16,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.btl_android_nang_cao.model.User;
+import com.example.btl_android_nang_cao.ui.admin.AdminDashboardActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
@@ -23,6 +25,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 public class LoginActivity extends AppCompatActivity {
@@ -111,7 +114,7 @@ public class LoginActivity extends AppCompatActivity {
                         setLoading(false);
                         String message = authTask.getException() != null
                                 ? authTask.getException().getMessage()
-                                : "Dang nhap that bai. Vui long thu lai.";
+                                : "Đăng nhập thất bại. Vui lòng thử lại.";
                         Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -119,7 +122,7 @@ public class LoginActivity extends AppCompatActivity {
                     FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
                     if (firebaseUser == null) {
                         setLoading(false);
-                        Toast.makeText(LoginActivity.this, "Khong lay duoc thong tin nguoi dung.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(LoginActivity.this, "Không lấy được thông tin người dùng.", Toast.LENGTH_LONG).show();
                         return;
                     }
 
@@ -135,7 +138,7 @@ public class LoginActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> {
                     setLoading(false);
                     Toast.makeText(LoginActivity.this,
-                            "Khong doc duoc du lieu nguoi dung: " + e.getMessage(),
+                            "Không đọc được dữ liệu người dùng: " + e.getMessage(),
                             Toast.LENGTH_LONG).show();
                 });
     }
@@ -144,13 +147,25 @@ public class LoginActivity extends AppCompatActivity {
         setLoading(false);
 
         if (!documentSnapshot.exists()) {
-            Toast.makeText(this, "Khong tim thay ho so users/" + uid + ".", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Không tìm thấy hồ sơ users/" + uid + ".", Toast.LENGTH_LONG).show();
             firebaseAuth.signOut();
             return;
         }
 
-        Boolean isAdmin = documentSnapshot.getBoolean("isAdmin");
-        Intent intent = new Intent(this, Boolean.TRUE.equals(isAdmin) ? AdminActivity.class : UserActivity.class);
+        if (Boolean.TRUE.equals(documentSnapshot.getBoolean("isBanned"))) {
+            Toast.makeText(this, "Tài khoản của bạn đã bị khóa.", Toast.LENGTH_LONG).show();
+            firebaseAuth.signOut();
+            return;
+        }
+
+        String role = documentSnapshot.getString("role");
+        if (TextUtils.isEmpty(role)) {
+            role = User.ROLE_TENANT;
+        }
+
+        firestore.collection("users").document(uid).update("lastLoginAt", FieldValue.serverTimestamp());
+
+        Intent intent = new Intent(this, User.ROLE_ADMIN.equals(role) ? AdminDashboardActivity.class : MainActivity.class);
         intent.putExtra("uid", uid);
         startActivity(intent);
         finish();
@@ -160,18 +175,18 @@ public class LoginActivity extends AppCompatActivity {
         boolean isValid = true;
 
         if (TextUtils.isEmpty(email)) {
-            layoutEmail.setError("Vui long nhap email.");
+            layoutEmail.setError("Vui lòng nhập email.");
             isValid = false;
         } else if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            layoutEmail.setError("Email khong hop le.");
+            layoutEmail.setError("Email không hợp lệ.");
             isValid = false;
         }
 
         if (TextUtils.isEmpty(password)) {
-            layoutPassword.setError("Vui long nhap mat khau.");
+            layoutPassword.setError("Vui lòng nhập mật khẩu.");
             isValid = false;
         } else if (password.length() < 6) {
-            layoutPassword.setError("Mat khau phai co it nhat 6 ky tu.");
+            layoutPassword.setError("Mật khẩu phải có ít nhất 6 ký tự.");
             isValid = false;
         }
 
